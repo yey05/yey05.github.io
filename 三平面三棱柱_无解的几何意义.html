@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>三平面三棱柱 · 无解的几何意义</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#0b1020;color:#e8eefc;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  #app{display:flex;height:100vh;width:100%;overflow:hidden}
+  #stage{flex:1;position:relative;min-width:0;background:radial-gradient(circle at 45% 40%,#16203a 0%,#0b1020 70%);overflow:hidden}
+  #cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+  #cv:active{cursor:grabbing}
+  #hint{position:absolute;left:16px;top:14px;pointer-events:none;font-size:13px;line-height:1.7;text-shadow:0 1px 6px #000}
+  #hint b{display:block;font-size:16px;color:#fff;letter-spacing:.5px}
+  #hint span{color:#a8bce0}
+  #fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:10px;color:#8fa6cc;font-size:12px;text-align:center;padding:20px}
+  #fallback svg{max-width:78%;height:auto}
+  #panel{width:352px;flex:none;overflow-y:auto;padding:18px 16px 34px;background:#111a2e;border-left:1px solid #23304d}
+  h1{font-size:17px;margin:0 0 4px}
+  .sub{font-size:12px;color:#8fa6cc;margin:0 0 18px}
+  h2{font-size:12px;color:#8fa6cc;font-weight:600;letter-spacing:1px;margin:20px 0 9px;
+     border-bottom:1px solid #23304d;padding-bottom:6px}
+  .eq{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px;line-height:1.9;color:#dce8ff}
+  .eq i{color:#7f93b8;font-style:normal;margin-right:8px}
+  .eq em{color:#ff9b9b;font-style:normal;font-size:11.5px}
+  .step{font-size:12.5px;line-height:1.85;color:#b9c9e6;margin:0 0 6px}
+  .ans{margin-top:10px;padding:10px 12px;border:1px solid #7a3b3b;border-radius:8px;
+       background:#2a171c;color:#ffb3b3;font-size:13px;font-weight:600;line-height:1.7;
+       font-family:ui-monospace,Menlo,Consolas,monospace}
+  .check{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;line-height:1.9;color:#9fe8c4}
+  .check .bad{color:#ff8b8b;font-weight:700}
+  .geo{font-size:12.5px;line-height:1.8;color:#b9c9e6;margin:0;padding-left:18px}
+  .geo li{margin-bottom:7px}
+  .geo b{color:#dce8ff;font-weight:600}
+  .tri{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:4px;color:#b9c9e6}
+  .tri th,.tri td{border:1px solid #23304d;padding:5px 6px;text-align:left}
+  .tri th{color:#8fa6cc;font-weight:600;background:#16223a}
+  .tri .now{color:#ffe27a;font-weight:700}
+  .row{display:flex;align-items:center;gap:9px;font-size:12.5px;padding:5px 0;color:#c9d7f0;cursor:pointer}
+  .row input{accent-color:#5b8cff;width:15px;height:15px}
+  .swatch{width:10px;height:10px;border-radius:2px;flex:none}
+  .btns{display:flex;flex-wrap:wrap;gap:8px}
+  button{flex:1 1 46%;min-width:0;padding:9px 6px;border-radius:8px;border:1px solid #33456b;
+         background:#1b2841;color:#dbe7ff;font-size:12.5px;cursor:pointer}
+  button:active{background:#2a3c60}
+  button.on{border-color:#4f83ff;background:#1d3566;color:#fff}
+  .speed{display:flex;align-items:center;gap:10px;font-size:12px;color:#b9c9e6;margin-top:12px}
+  input[type=range]{flex:1;accent-color:#5b8cff}
+  #zVal,#lVal{font-family:ui-monospace,Menlo,Consolas,monospace;color:#ffe27a;min-width:62px;text-align:right}
+  .foot{margin-top:20px;font-size:11.5px;line-height:1.75;color:#7287ab}
+  @media(max-width:860px){
+    #app{flex-direction:column;height:auto;min-height:100vh}
+    #stage{height:56vh;flex:none}
+    #panel{width:100%;border-left:none;border-top:1px solid #23304d}
+    #hint b{font-size:14px}#hint{font-size:11.5px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="fallback">
+      <svg viewBox="0 0 320 240" xmlns="http://www.w3.org/2000/svg">
+        <g opacity=".92">
+          <path d="M100 55 L210 55 L155 95 L100 160 L210 160 L155 200 Z" fill="none" stroke="#fde047" stroke-width="2" stroke-dasharray="7 6"/>
+          <path d="M100 55 L100 160 M210 55 L210 160 M155 95 L155 200" stroke="#f472b6" stroke-width="3"/>
+          <path d="M100 55 L210 55 L155 95 Z" fill="#a855f7" fill-opacity=".18" stroke="#a855f7" stroke-width="2"/>
+          <path d="M100 160 L210 160 L155 200 Z" fill="#22d3ee" fill-opacity=".18" stroke="#22d3ee" stroke-width="2"/>
+          <path d="M100 55 L210 55 L210 160 L100 160 Z" fill="#f59e0b" fill-opacity=".14" stroke="#f59e0b" stroke-width="2"/>
+        </g>
+        <rect x="8" y="8" width="184" height="22" rx="5" fill="#ffb3b3"/>
+        <text x="16" y="24" font-size="12" font-family="monospace" fill="#2a171c">三条棱平行错开 · 无公共点</text>
+      </svg>
+      <div>静态示意 · 当前预览未启用交互脚本<br>请用系统浏览器打开本文件以旋转 / 缩放</div>
+    </div>
+    <div id="hint"><b>三平面三棱柱 · 无解</b><span>拖拽旋转 · 滚轮/双指缩放<br>三条交线互相平行却错开，永远没有公共点</span></div>
+  </div>
+
+  <aside id="panel">
+    <h1>三平面三棱柱 · 无解的几何意义</h1>
+    <p class="sub">系数相关、常数不相关：rank(A) &lt; rank([A|b])，不相容。</p>
+
+    <h2>线性方程组</h2>
+    <div class="eq">
+      <div><i>①</i>x1 + x2 = 0</div>
+      <div><i>②</i>x1 − x2 = 1</div>
+      <div><i>③</i>2x1 = 3 <em>← 系数 = ①+②，但常数 3 ≠ 0+1</em></div>
+    </div>
+
+    <h2>行列式与两个秩</h2>
+    <div class="eq" id="rankLine">计算中…</div>
+
+    <h2>消元 / 矛盾</h2>
+    <p class="step">① + ② 得 2x1 = 1，即 x1 = 1/2。</p>
+    <p class="step">而 ③ 要求 2x1 = 3，即 x1 = 3/2，两者冲突。</p>
+    <p class="step" id="rrefLine">行化简后 …</p>
+    <div class="ans" id="ansLine">结论 …</div>
+
+    <h2>取点验证（两两有交，三者无公共点）</h2>
+    <div class="speed"><span>选一条棱</span><input id="lRange" type="range" min="0" max="2" step="1" value="0"><span id="lVal">L①②</span></div>
+    <div class="speed"><span>沿棱高度</span><input id="zRange" type="range" min="-3" max="3" step="0.1" value="0"><span id="zVal">x3 = 0.0</span></div>
+    <div class="ans" id="ptLine" style="margin-top:10px;background:#122a3b;border-color:#2f5f7f;color:#8fe3ff">S = …</div>
+    <div class="check" id="checkLine" style="margin-top:9px"></div>
+    <p class="step" id="ptNote" style="margin-top:8px;color:#8fa6cc"></p>
+
+    <h2>几何意义</h2>
+    <ul class="geo">
+      <li>三个平面都是<b>竖直板</b>（法向量 x3 分量均为 0），两两相交却<b>没有公共点</b>。</li>
+      <li>三条两两交线方向<b>全部相同</b>（都沿 x3 轴），但位置<b>彼此错开</b>，围成一根三棱柱。</li>
+      <li>每条棱只满足<b>两个</b>方程，代入第三个必然矛盾 —— 拖上面的滑块可以逐条验证。</li>
+      <li>代数判据：rank(A) = 2 &lt; rank([A|b]) = 3，增广列多出一个主元 → 不相容 → 无解。</li>
+      <li>另一类无解：两个（或三个）平面<b>互相平行</b>，连交线都没有，连"两两相交"都不成立。</li>
+    </ul>
+
+    <h2>唯一解 / 无穷多解 / 无解 对照</h2>
+    <table class="tri">
+      <tr><th>判据</th><th>解</th><th>三条交线</th></tr>
+      <tr><td>det(A) ≠ 0<br>rank = 3</td><td>唯一解</td><td>方向两两不同，汇聚一点</td></tr>
+      <tr><td>det = 0<br>rank(A) = rank([A|b]) = 2</td><td>无穷多解</td><td>方向全同且重合为一条直线</td></tr>
+      <tr class="now"><td>det = 0<br>rank(A) &lt; rank([A|b])</td><td>无解（本页）</td><td>方向全同但平行错开</td></tr>
+    </table>
+
+    <h2>图层</h2>
+    <label class="row"><input type="checkbox" data-layer="p1" checked><span class="swatch" style="background:#a855f7"></span>平面① x1 + x2 = 0</label>
+    <label class="row"><input type="checkbox" data-layer="p2" checked><span class="swatch" style="background:#22d3ee"></span>平面② x1 − x2 = 1</label>
+    <label class="row"><input type="checkbox" data-layer="p3" checked><span class="swatch" style="background:#f59e0b"></span>平面③ 2x1 = 3</label>
+    <label class="row"><input type="checkbox" data-layer="lines" checked><span class="swatch" style="background:#fde047"></span>三条两两交线（棱）</label>
+    <label class="row"><input type="checkbox" data-layer="sect" checked><span class="swatch" style="background:#7f93b8"></span>三棱柱上下截面</label>
+    <label class="row"><input type="checkbox" data-layer="points" checked><span class="swatch" style="background:#ffe27a"></span>验证点与刻度</label>
+    <label class="row"><input type="checkbox" data-layer="axes" checked><span class="swatch" style="background:#7f93b8"></span>空间直角坐标系（虚线）</label>
+
+    <h2>动画控制</h2>
+    <div class="btns">
+      <button id="btnPause">暂停演示</button>
+      <button id="btnReplay">重新播放</button>
+      <button id="btnAuto" class="on">自动旋转：开</button>
+      <button id="btnReset">重置视角</button>
+    </div>
+    <div class="speed"><span>播放速度</span><input id="speed" type="range" min="0.2" max="3" step="0.1" value="1"><span id="speedVal">1.0×</span></div>
+
+    <p class="foot">纯 Canvas 2D 绘制，零外部依赖、无需 WebGL。两个秩、矛盾行、平面朝向、三条交线的方向与位置、三棱柱截面全部由方程组实时推导，未写死任何顶点。</p>
+  </aside>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var cv=document.getElementById('cv');
+  var ctx=cv.getContext&&cv.getContext('2d');
+  if(!ctx) return;
+  document.getElementById('fallback').style.display='none';
+
+  /* ===== 1. 数学内核：全部由方程推导 ===== */
+  var A=[[1,1,0],[1,-1,0],[2,0,0]], b=[0,1,3];
+  var labels=['①','②','③'];
+  var COL=['#a855f7','#22d3ee','#f59e0b'];
+  var LN_COL=['#f472b6','#fde047','#4ade80'];
+  var PAIRS=[[0,1],[0,2],[1,2]];
+  var PAIR_NAME=['L①②','L①③','L②③'];
+
+  var V=function(x,y,z){return {x:x,y:y,z:z};};
+  var add=function(a,c){return V(a.x+c.x,a.y+c.y,a.z+c.z);};
+  var sub=function(a,c){return V(a.x-c.x,a.y-c.y,a.z-c.z);};
+  var mul=function(a,s){return V(a.x*s,a.y*s,a.z*s);};
+  var dot=function(a,c){return a.x*c.x+a.y*c.y+a.z*c.z;};
+  var cross=function(a,c){return V(a.y*c.z-a.z*c.y,a.z*c.x-a.x*c.z,a.x*c.y-a.y*c.x);};
+  var len=function(a){return Math.sqrt(dot(a,a));};
+  var unit=function(a){var l=len(a);return mul(a,1/l);};
+  function clean(v){return Math.abs(v)<1e-9?0:Math.round(v*1e6)/1e6;}
+  function fmt(v){
+    v=clean(v);
+    var s=Math.abs(v).toFixed(2).replace(/\.?0+$/,'');
+    if(s===''||s==='0')s='0';
+    return (v<0?'−':'')+s;
+  }
+  function fmt1(v){v=clean(v);return (v<0?'−':'')+Math.abs(v).toFixed(1);}
+
+  function det3(m){return m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])
+    -m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])
+    +m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);}
+
+  // 对增广矩阵 [A|b] 做 Gauss-Jordan，返回 RREF、主元、秩
+  function rref(Am,bv){
+    var M=Am.map(function(r,i){return [r[0],r[1],r[2],bv[i]];});
+    var piv=[],row=0,c,r,k,p,t,pv,f;
+    for(c=0;c<3&&row<3;c++){
+      p=row;
+      for(r=row+1;r<3;r++) if(Math.abs(M[r][c])>Math.abs(M[p][c])) p=r;
+      if(Math.abs(M[p][c])<1e-9) continue;
+      t=M[row];M[row]=M[p];M[p]=t;
+      pv=M[row][c];
+      for(k=c;k<4;k++) M[row][k]/=pv;
+      for(r=0;r<3;r++){
+        if(r===row)continue;
+        f=M[r][c];
+        if(Math.abs(f)<1e-12)continue;
+        for(k=c;k<4;k++) M[r][k]-=f*M[row][k];
+      }
+      piv.push({row:row,col:c});row++;
+    }
+    return {M:M,piv:piv,rank:row};
+  }
+
+  // 解 3x3 线性方程组（带部分主元），用于求交线位置
+  function solve3(Mm,rhs){
+    var M=Mm.map(function(r,i){return [r[0],r[1],r[2],rhs[i]];});
+    var c,r,k,p,t,pv,f;
+    for(c=0;c<3;c++){
+      p=c;
+      for(r=c+1;r<3;r++) if(Math.abs(M[r][c])>Math.abs(M[p][c])) p=r;
+      if(Math.abs(M[p][c])<1e-9) return null;
+      t=M[c];M[c]=M[p];M[p]=t;
+      pv=M[c][c];
+      for(k=c;k<4;k++) M[c][k]/=pv;
+      for(r=0;r<3;r++){
+        if(r===c)continue;
+        f=M[r][c];
+        for(k=c;k<4;k++) M[r][k]-=f*M[c][k];
+      }
+    }
+    return V(clean(M[0][3]),clean(M[1][3]),clean(M[2][3]));
+  }
+
+  var D=det3(A);
+  var R=rref(A,b);
+  var rankA=R.rank;
+  var contrad=0,inconsist=false,cr;
+  for(cr=rankA;cr<3;cr++){
+    var isZero=true,cc;
+    for(cc=0;cc<3;cc++) if(Math.abs(R.M[cr][cc])>1e-9) isZero=false;
+    if(isZero&&Math.abs(R.M[cr][3])>1e-9){inconsist=true;contrad=R.M[cr][3];}
+  }
+  var rankAug=rankA+(inconsist?1:0);
+
+  // ③ 的系数是否等于 ①+②，常数是否也跟着相加
+  var coefSum=V(A[0][0]+A[1][0],A[0][1]+A[1][1],A[0][2]+A[1][2]);
+  var coef3=V(A[2][0],A[2][1],A[2][2]);
+  var coefMatch=len(sub(coefSum,coef3))<1e-9;
+  var bSum=b[0]+b[1];
+  var bMatch=Math.abs(bSum-b[2])<1e-9;
+
+  document.getElementById('rankLine').innerHTML =
+    'A = [ 1 1 0 ; 1 −1 0 ; 2 0 0 ]<br>'+
+    'det(A) = '+clean(D)+'<br>'+
+    '③ 系数 = ①+② '+(coefMatch?'✓':'✗')+
+    '，但常数 '+fmt(b[2])+' '+(!bMatch?'≠':'=')+' '+fmt(bSum)+'<br>'+
+    'rank(A) = '+rankA+'，rank([A|b]) = '+rankAug+
+    (rankAug>rankA?' → 不相容，无解':' → 相容');
+  document.getElementById('rrefLine').textContent =
+    '行化简后出现 0·x1 + 0·x2 + 0·x3 = '+fmt(contrad)+
+    '，即 0 = '+fmt(contrad)+'，矛盾。';
+  document.getElementById('ansLine').innerHTML =
+    '无解 · 解集为空集 ∅<br>三个平面无公共点';
+
+  /* ===== 2. 几何：由方程生成 ===== */
+  var N=A.map(function(r){return V(r[0],r[1],r[2]);});
+  // 公共方向：任两法向量叉乘（本题为 x3 轴方向）
+  var dCom=unit(cross(N[0],N[1]));
+  if(dCom.z<0) dCom=mul(dCom,-1);   // 统一取 +x3 方向，刻度标签才对得上
+  var LU=6.6,LV=2.9,LL=7.6,SEC=3.0,AX=5.2,NEAR=0.4;
+  var planes=[],axes=[],edges=[];
+
+  N.forEach(function(n,i){
+    var p0=mul(n,b[i]/dot(n,n));          // 原点到平面的垂足，满足 n·p0=b
+    var v=unit(cross(n,dCom));             // 平面内与公共方向正交的方向
+    var c=[
+      add(add(p0,mul(dCom,-LU)),mul(v,-LV)),
+      add(add(p0,mul(dCom, LU)),mul(v,-LV)),
+      add(add(p0,mul(dCom, LU)),mul(v, LV)),
+      add(add(p0,mul(dCom,-LU)),mul(v, LV))
+    ];
+    planes.push({pts:c,color:COL[i]});
+  });
+
+  [[V(1,0,0),'x1','#ff6b6b'],[V(0,1,0),'x2','#4ade80'],[V(0,0,1),'x3','#60a5fa']]
+  .forEach(function(o){
+    axes.push({a:mul(o[0],-AX),b:mul(o[0],AX),color:o[2],label:o[1],at:mul(o[0],AX+0.45)});
+  });
+
+  // 三条两两交线：方向由法向量叉乘，位置由「两平面方程 + x3=0」解出
+  PAIRS.forEach(function(pair,k){
+    var dir=unit(cross(N[pair[0]],N[pair[1]]));
+    var na=N[pair[0]],nb=N[pair[1]];
+    var M=[[na.x,na.y,na.z],[nb.x,nb.y,nb.z],[0,0,1]];
+    var pt=solve3(M,[b[pair[0]],b[pair[1]],0]);
+    edges.push({p:pt||V(0,0,0),dir:dir,color:LN_COL[k],name:PAIR_NAME[k]});
+  });
+
+  // 自检：三条棱方向全平行，且位置彼此错开（不在同一直线上）
+  var dirsParallel=
+    len(cross(edges[0].dir,edges[1].dir))<1e-6 &&
+    len(cross(edges[0].dir,edges[2].dir))<1e-6 &&
+    len(cross(edges[1].dir,edges[2].dir))<1e-6;
+  function offset(a,c){return len(cross(sub(edges[a].p,edges[c].p),edges[0].dir));}
+  var minOffset=Math.min(offset(0,1),offset(0,2),offset(1,2));
+  var allDistinct=minOffset>1e-6;
+
+  // 上下两个三角形截面（沿公共方向平移）
+  function sectPt(k,sgn){return add(edges[k].p,mul(dCom,sgn*SEC));}
+
+  /* ===== 3. 相机与投影 ===== */
+  var CENTER=V(1,0,0);
+  var DEF=V(12,10,14);
+  var defDist=len(DEF),defYaw=Math.atan2(DEF.x,DEF.z),
+      defPitch=Math.asin(DEF.y/defDist);
+  var yaw=defYaw,pitch=defPitch,dist=defDist,speed=1;
+  var curLine=0,curZ=0;
+  var paused=false,autoOn=true,tween=null;
+  var W=0,H=0,DPR=1,F=1;
+
+  function basis(){
+    var eye=add(CENTER,V(dist*Math.cos(pitch)*Math.sin(yaw),dist*Math.sin(pitch),
+                         dist*Math.cos(pitch)*Math.cos(yaw)));
+    var fwd=unit(sub(CENTER,eye));
+    var right=unit(cross(fwd,V(0,1,0)));
+    var up=cross(right,fwd);
+    return {eye:eye,right:right,up:up,fwd:fwd};
+  }
+  function toCam(p,B){var v=sub(p,B.eye);return V(dot(v,B.right),dot(v,B.up),dot(v,B.fwd));}
+  function lerpC(a,c,t){return V(a.x+(c.x-a.x)*t,a.y+(c.y-a.y)*t,a.z+(c.z-a.z)*t);}
+  function clipSeg(a,c){
+    if(a.z<NEAR&&c.z<NEAR)return null;
+    if(a.z<NEAR)a=lerpC(a,c,(NEAR-a.z)/(c.z-a.z));
+    else if(c.z<NEAR)c=lerpC(c,a,(NEAR-c.z)/(a.z-c.z));
+    return [a,c];
+  }
+  function clipPoly(pts){
+    var out=[],i,a,c,ain,cin;
+    for(i=0;i<pts.length;i++){
+      a=pts[i];c=pts[(i+1)%pts.length];
+      ain=a.z>=NEAR;cin=c.z>=NEAR;
+      if(ain)out.push(a);
+      if(ain!==cin)out.push(lerpC(a,c,(NEAR-a.z)/(c.z-a.z)));
+    }
+    return out;
+  }
+  function proj(c){return {x:W/2+F*c.x/c.z,y:H/2-F*c.y/c.z};}
+
+  /* ===== 4. 绘制 ===== */
+  function rgba(hex,a){
+    var n=parseInt(hex.slice(1),16);
+    return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')';
+  }
+  function arrowAt(from,to,color){
+    var dx=to.x-from.x,dy=to.y-from.y,l=Math.hypot(dx,dy)||1;
+    dx/=l;dy/=l;
+    ctx.beginPath();ctx.moveTo(to.x,to.y);
+    ctx.lineTo(to.x-dx*11-dy*5,to.y-dy*11+dx*5);
+    ctx.lineTo(to.x-dx*11+dy*5,to.y-dy*11-dx*5);
+    ctx.closePath();ctx.fillStyle=color;ctx.fill();
+  }
+  function tag(c,text,opt){
+    opt=opt||{};
+    ctx.font=(opt.bold?'700 ':'600 ')+'12.5px ui-monospace,Menlo,Consolas,monospace';
+    var w=ctx.measureText(text).width+14,h=22,x=c.x+9,y=c.y-h/2;
+    ctx.fillStyle=opt.bg||'rgba(11,16,32,.85)';ctx.fillRect(x,y,w,h);
+    if(opt.border){ctx.strokeStyle=opt.border;ctx.lineWidth=1;ctx.strokeRect(x,y,w,h);}
+    ctx.fillStyle=opt.fg||'#dce8ff';ctx.textBaseline='middle';
+    ctx.fillText(text,x+7,y+h/2+1);
+  }
+  function layer(name){
+    var el=document.querySelector('[data-layer="'+name+'"]');
+    return el&&el.checked;
+  }
+  function S(){return add(edges[curLine].p,mul(dCom,curZ));}
+
+  function drawWire(a,b,color,dash,width,alpha){
+    ctx.save();
+    ctx.globalAlpha=alpha==null?1:alpha;
+    ctx.strokeStyle=color;ctx.lineWidth=width;
+    if(dash)ctx.setLineDash(dash);
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();
+    ctx.setLineDash([]);ctx.restore();
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    var B=basis(),items=[];
+
+    planes.forEach(function(pl,i){
+      if(!layer('p'+(i+1)))return;
+      var cs=pl.pts.map(function(p){return toCam(p,B);});
+      var poly=clipPoly(cs);
+      if(poly.length<3)return;
+      var z=poly.reduce(function(s,c){return s+c.z;},0)/poly.length;
+      items.push({z:z,type:'plane',poly:poly.map(proj),color:pl.color});
+    });
+
+    if(layer('axes'))axes.forEach(function(ax){
+      var s=clipSeg(toCam(ax.a,B),toCam(ax.b,B));
+      if(!s)return;
+      items.push({z:(s[0].z+s[1].z)/2,type:'seg',a:proj(s[0]),b:proj(s[1]),
+                  color:ax.color,dash:[6,5],width:1.3,alpha:.8});
+      var lc=toCam(ax.at,B);
+      if(lc.z>NEAR)items.push({z:lc.z,type:'label',c:proj(lc),text:ax.label,color:ax.color});
+    });
+
+    items.sort(function(a,c){return c.z-a.z;});
+    items.forEach(function(it){
+      if(it.type==='plane'){
+        ctx.beginPath();
+        it.poly.forEach(function(p,i){i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);});
+        ctx.closePath();
+        ctx.fillStyle=rgba(it.color,.19);ctx.fill();
+        ctx.strokeStyle=rgba(it.color,.95);ctx.lineWidth=1.6;ctx.stroke();
+      }else if(it.type==='seg'){
+        drawWire(it.a,it.b,it.color,it.dash,it.width,it.alpha);
+      }else if(it.type==='label'){
+        ctx.save();ctx.font='700 13px ui-monospace,Menlo,Consolas,monospace';
+        ctx.fillStyle=it.color;ctx.textBaseline='middle';
+        ctx.fillText(it.text,it.c.x+4,it.c.y);ctx.restore();
+      }
+    });
+
+    // 三棱柱线框：教学可见性优先，排序后追加绘制
+    if(layer('sect')){
+      [-1,1].forEach(function(sgn){
+        for(var k=0;k<3;k++){
+          var a=toCam(sectPt(k,sgn),B),c=toCam(sectPt((k+1)%3,sgn),B);
+          var seg=clipSeg(a,c);
+          if(seg)drawWire(proj(seg[0]),proj(seg[1]),'rgba(255,255,255,.62)',[7,6],1.8,1);
+        }
+      });
+    }
+
+    if(layer('lines')){
+      edges.forEach(function(e,k){
+        var seg=clipSeg(toCam(add(e.p,mul(e.dir,-LL)),B),
+                        toCam(add(e.p,mul(e.dir, LL)),B));
+        if(!seg)return;
+        var a=proj(seg[0]),c=proj(seg[1]);
+        drawWire(a,c,'rgba(255,255,255,.30)',null,6,1);
+        drawWire(a,c,e.color,null,2.8,1);
+        arrowAt(c,a,'rgba(255,255,255,.8)');
+        arrowAt(a,c,'rgba(255,255,255,.8)');
+        var lc=toCam(add(add(e.p,mul(dCom,LL-.9)),V(0,.28,0)),B);
+        if(lc.z>NEAR)tag(proj(lc),e.name,{bg:'rgba(11,16,32,.9)',fg:e.color,border:'#3a4a6b',bold:true});
+      });
+      // 一句话点题
+      var mid=toCam(add(CENTER,V(0,2.6,0)),B);
+      if(mid.z>NEAR)tag(proj(mid),'三条棱平行且不重合 → 无公共点',
+        {bg:'rgba(42,23,28,.92)',fg:'#ffb3b3',border:'#7a3b3b',bold:true});
+    }
+
+    if(layer('points')){
+      edges.forEach(function(e,k){
+        [-3,-2,-1,0,1,2,3].forEach(function(t){
+          var p=toCam(add(e.p,mul(dCom,t)),B);
+          if(p.z<=NEAR)return;
+          var q=proj(p),isCur=(k===curLine)&&Math.abs(t-curZ)<0.05;
+          ctx.beginPath();ctx.arc(q.x,q.y,isCur?6.5:2.3,0,Math.PI*2);
+          ctx.fillStyle=isCur?'#fff':'rgba(255,226,122,.5)';ctx.fill();
+          if(isCur){ctx.strokeStyle='#0b1020';ctx.lineWidth=1.5;ctx.stroke();}
+        });
+      });
+      var sp=toCam(S(),B),pt=S();
+      if(sp.z>NEAR)tag(proj(sp),
+        'S('+fmt(pt.x)+', '+fmt(pt.y)+', '+fmt(pt.z)+')',
+        {bg:'#ffe27a',fg:'#0b1020',bold:true});
+    }
+  }
+
+  /* ===== 5. 面板联动 ===== */
+  var lRange=document.getElementById('lRange'),zRange=document.getElementById('zRange'),
+      lLabel=document.getElementById('lVal'),zLabel=document.getElementById('zVal'),
+      ptLine=document.getElementById('ptLine'),checkLine=document.getElementById('checkLine'),
+      ptNote=document.getElementById('ptNote');
+
+  function updatePoint(){
+    curLine=parseInt(lRange.value,10);
+    curZ=parseFloat(zRange.value);
+    lLabel.textContent=PAIR_NAME[curLine];
+    zLabel.textContent='x3 = '+fmt1(curZ);
+    var p=S();
+    ptLine.innerHTML='S = ('+fmt(p.x)+', '+fmt(p.y)+', '+fmt(p.z)+')<br>'+
+                     '位于 '+PAIR_NAME[curLine]+' 上（只满足两个方程）';
+
+    var okIdx=[],badIdx=[];
+    var rows=A.map(function(r,i){
+      var vals=[],j;
+      for(j=0;j<3;j++) if(r[j]) vals.push(clean(r[j]*[p.x,p.y,p.z][j]));
+      var lhs=vals.map(function(v,k){
+        var num=Math.abs(v).toFixed(1).replace(/\.0$/,'');
+        return k?(v<0?' − ':' + ')+num:(v<0?'−':'')+num;
+      }).join('');
+      var actual=clean(r[0]*p.x+r[1]*p.y+r[2]*p.z);
+      var ok=Math.abs(actual-b[i])<1e-6;
+      (ok?okIdx:badIdx).push(labels[i]);
+      return ok
+        ? labels[i]+' '+lhs+' = '+fmt(b[i])+' ✓'
+        : '<span class="bad">'+labels[i]+' '+lhs+' ≠ '+fmt(b[i])+' ✗</span>';
+    });
+    checkLine.innerHTML=rows.join('<br>');
+    ptNote.textContent='满足 '+okIdx.join('、')+'，卡在 '+badIdx.join('、')+
+      ' —— 这条棱上的每一点都只属于两个平面，没有任何点同时属于三个平面。';
+    draw();
+  }
+  lRange.oninput=updatePoint;
+  zRange.oninput=updatePoint;
+
+  function resize(){
+    var r=cv.getBoundingClientRect();
+    W=r.width;H=r.height;
+    if(!W||!H)return;
+    DPR=Math.min(window.devicePixelRatio||1,2);
+    cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+    ctx.setTransform(DPR,0,0,DPR,0,0);
+    F=(H/2)/Math.tan(48*Math.PI/360);
+    draw();
+  }
+  window.addEventListener('resize',resize);
+  if(window.ResizeObserver)new ResizeObserver(resize).observe(cv);
+
+  /* ===== 6. 交互 ===== */
+  var ptrs=new Map(),pinch0=0,dist0=0;
+  cv.addEventListener('pointerdown',function(e){
+    cv.setPointerCapture(e.pointerId);
+    ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(ptrs.size===2){
+      var a=[...ptrs.values()];
+      pinch0=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);dist0=dist;
+    }
+  });
+  cv.addEventListener('pointermove',function(e){
+    var old=ptrs.get(e.pointerId);if(!old)return;
+    var dx=e.clientX-old.x,dy=e.clientY-old.y;
+    ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(ptrs.size===1){
+      yaw-=dx*0.007;pitch=Math.max(-1.45,Math.min(1.45,pitch+dy*0.007));
+      tween=null;draw();
+    }else if(ptrs.size===2&&pinch0>0){
+      var a=[...ptrs.values()];
+      var dd=Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);
+      dist=Math.max(6,Math.min(70,dist0*pinch0/dd));
+      tween=null;draw();
+    }
+  });
+  function up(e){ptrs.delete(e.pointerId);if(ptrs.size<2)pinch0=0;}
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',function(e){
+    e.preventDefault();
+    dist=Math.max(6,Math.min(70,dist*Math.exp(e.deltaY*0.0012)));
+    tween=null;draw();
+  },{passive:false});
+
+  var btnPause=document.getElementById('btnPause'),btnAuto=document.getElementById('btnAuto'),
+      btnReplay=document.getElementById('btnReplay'),btnReset=document.getElementById('btnReset'),
+      spd=document.getElementById('speed'),spdVal=document.getElementById('speedVal');
+  btnPause.onclick=function(){
+    paused=!paused;btnPause.textContent=paused?'继续演示':'暂停演示';
+    btnPause.classList.toggle('on',paused);
+  };
+  btnAuto.onclick=function(){
+    autoOn=!autoOn;btnAuto.textContent='自动旋转：'+(autoOn?'开':'关');
+    btnAuto.classList.toggle('on',autoOn);
+  };
+  btnReset.onclick=function(){tween=null;yaw=defYaw;pitch=defPitch;dist=defDist;draw();};
+  btnReplay.onclick=function(){
+    paused=false;autoOn=true;
+    btnPause.textContent='暂停演示';btnPause.classList.remove('on');
+    btnAuto.textContent='自动旋转：开';btnAuto.classList.add('on');
+    tween={t:0,dur:2.6,fromD:defDist*1.85,fromY:yaw,extra:Math.PI*1.6};
+  };
+  spd.oninput=function(){speed=parseFloat(spd.value);spdVal.textContent=speed.toFixed(1)+'×';};
+  document.querySelectorAll('[data-layer]').forEach(function(cb){cb.onchange=draw;});
+
+  var last=performance.now();
+  (function loop(now){
+    requestAnimationFrame(loop);
+    var dt=Math.min((now-last)/1000,.05),changed=false;
+    last=now;
+    if(!paused&&autoOn){yaw+=dt*.32*speed;changed=true;}
+    if(tween){
+      tween.t+=dt/tween.dur;
+      var k=Math.min(1,tween.t),e=1-Math.pow(1-k,3);
+      dist=tween.fromD+(defDist-tween.fromD)*e;
+      yaw=tween.fromY+tween.extra*e;
+      changed=true;
+      if(tween.t>=1)tween=null;
+    }
+    if(changed)draw();
+  })(last);
+
+  updatePoint();resize();
+  console.log('[自检] det(A)='+clean(D)+' | rank(A)='+rankA+' | rank([A|b])='+rankAug+
+    ' | 矛盾行常数='+clean(contrad)+' | ③系数=①+②? '+coefMatch+' | 常数也相加? '+bMatch+
+    ' | 三条棱方向全平行? '+dirsParallel+' | 棱间最小错开距离='+minOffset.toFixed(4)+
+    ' | 三条棱互不重合? '+allDistinct);
+})();
+</script>
+</body>
+</html>
