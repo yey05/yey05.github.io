@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>灰度融合 · 拖动 α 观察 C = αA + (1−α)B</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#0b1020;color:#e8eefc;
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  #wrap{max-width:1080px;margin:0 auto;padding:20px 18px 46px}
+  h1{font-size:20px;margin:0 0 6px;letter-spacing:.5px}
+  .lede{font-size:12.8px;line-height:1.85;color:#a8bce0;margin:0 0 18px}
+  .lede b{color:#dce8ff;font-weight:600}
+  .formula{display:inline-block;padding:8px 14px;margin:0 0 18px;border-radius:9px;
+    background:#122a3b;border:1px solid #2f5f7f;color:#8fe3ff;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;font-weight:600}
+  h2{font-size:12px;color:#8fa6cc;font-weight:600;letter-spacing:1px;margin:24px 0 10px;
+     border-bottom:1px solid #23304d;padding-bottom:6px}
+
+  .cards{display:flex;gap:14px;align-items:stretch}
+  .card{flex:1 1 0;min-width:0;background:#111a2e;border:1px solid #23304d;
+        border-radius:12px;padding:13px 13px 15px}
+  .card.main{border-color:#4f83ff;background:#16223c;box-shadow:0 0 0 1px rgba(79,131,255,.18)}
+  .ct{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:4px}
+  .ct b{font-size:14px;color:#dbe7ff}
+  .ct span{font-size:11px;color:#8fa6cc;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .csub{font-size:11.5px;color:#7287ab;margin-bottom:10px;min-height:17px}
+  .matrix{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;aspect-ratio:1;width:100%}
+  .cell{display:flex;align-items:center;justify-content:center;border-radius:4px;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:clamp(11px,2.1vw,19px);
+    font-weight:600;letter-spacing:-.5px;border:1px solid rgba(255,255,255,.10);
+    text-shadow:0 1px 2px rgba(0,0,0,.45);transition:background-color .09s linear}
+  .cnote{margin-top:10px;font-size:11px;line-height:1.7;color:#8fa6cc}
+
+  .panel{background:#111a2e;border:1px solid #23304d;border-radius:12px;padding:16px;margin-top:16px}
+  .big{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px;color:#ffe27a;
+       margin-bottom:10px;line-height:1.6}
+  .slider{display:flex;align-items:center;gap:12px}
+  input[type=range]{flex:1;accent-color:#5b8cff;height:26px}
+  .ends{font-size:11px;color:#7287ab;font-family:ui-monospace,Menlo,Consolas,monospace;min-width:80px}
+  .ends:last-child{text-align:right}
+  .metal{margin-top:9px;font-size:11.8px;color:#8fa6cc;line-height:1.7;
+         font-family:ui-monospace,Menlo,Consolas,monospace}
+  .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  button{padding:9px 13px;border-radius:8px;border:1px solid #33456b;background:#1b2841;
+    color:#dbe7ff;font-size:12.5px;cursor:pointer;white-space:nowrap}
+  button:active{background:#2a3c60}
+  button.on{border-color:#4f83ff;background:#1d3566;color:#fff}
+  button.pri{border-color:#4f83ff;background:#1d3566;color:#fff}
+  .speed{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12px;color:#b9c9e6}
+  .speed input{flex:1}
+  .speed .v{font-family:ui-monospace,Menlo,Consolas,monospace;color:#ffe27a;min-width:44px;text-align:right}
+
+  .trio{display:flex;gap:14px}
+  .tri{flex:1 1 0;min-width:0;background:#111a2e;border:1px solid #23304d;
+       border-radius:12px;padding:12px}
+  .tri.act{border-color:#4f83ff;background:#16223c}
+  .tri h3{font-size:12.5px;margin:0 0 2px;color:#dbe7ff;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .tri .d{font-size:11px;color:#8fa6cc;margin-bottom:9px;min-height:16px}
+  .tri .matrix{font-size:clamp(9px,1.4vw,13px)}
+  .tri .foot{display:flex;justify-content:space-between;align-items:center;margin-top:9px;gap:6px}
+  .tri .rng{font-size:10.5px;color:#7287ab;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .save{padding:5px 8px;font-size:11px;border-radius:6px}
+
+  .obs{background:#111a2e;border:1px solid #23304d;border-radius:12px;padding:15px 16px;
+       font-size:12.5px;line-height:1.9;color:#b9c9e6}
+  .obs ul{margin:0;padding-left:19px}
+  .obs li{margin-bottom:7px}
+  .obs b{color:#dce8ff;font-weight:600}
+  .obs code{font-family:ui-monospace,Menlo,Consolas,monospace;color:#ffe27a;font-size:12px}
+  #verdict{margin-top:12px;padding:10px 12px;border-radius:8px;border:1px solid #2f6f5e;
+    background:#123027;color:#7ff0c0;font-size:12.5px;line-height:1.75}
+  .note{margin-top:18px;font-size:11.5px;line-height:1.8;color:#7287ab}
+
+  #fallback{background:#111a2e;border:1px solid #23304d;border-radius:12px;padding:20px;
+    font-size:13px;line-height:1.9;color:#b9c9e6}
+  #fallback .fr{display:flex;gap:12px;margin-top:14px;flex-wrap:wrap}
+  #fallback .fb{flex:1;min-width:120px;text-align:center;font-size:11px;color:#8fa6cc}
+  #fallback .sq{width:100%;aspect-ratio:1;max-width:150px;margin:6px auto 0;
+    display:grid;grid-template-columns:repeat(4,1fr);gap:2px}
+  #fallback .sq i{border-radius:3px;display:block}
+  @media(max-width:760px){
+    .cards{flex-direction:column}
+    .card{width:100%}
+    /* 压缩竖排高度，让 C 卡片与下方滑块更容易同屏，拖动时看得见变化 */
+    .matrix{max-width:230px}
+    .trio{flex-direction:column}
+    .tri .matrix{max-width:220px}
+    h1{font-size:17px}
+    .lede{font-size:12px}
+    #wrap{padding:15px 13px 36px}
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <h1>灰度融合 · 拖动 α 观察线性组合</h1>
+  <p class="lede">一幅灰度图就是一个<b>矩阵</b>，每个元素是一个像素亮度（0 全黑 ~ 255 全白）。
+    既然是矩阵，加法和数乘就能直接作用在图像上：把两张同样大小的图做线性组合，
+    就得到"你中有我、我中有你"的合成图 —— 这正是电影<b>叠化转场</b>与图层不透明度的底层逻辑。</p>
+  <div class="formula" id="formulaTop">C = αA + (1−α)B　　0 ≤ α ≤ 1</div>
+
+  <!-- 脚本不执行时的静态示意，脚本启动后隐藏 -->
+  <div id="fallback">
+    <b>静态示意</b> · 当前预览未启用交互脚本，请用系统浏览器打开本文件以拖动 α。<br>
+    以下为 α = 0.25 / 0.50 / 0.75 三张融合图（数值为像素灰度）：
+    <div class="fr">
+      <div class="fb">α = 0.25
+        <div class="sq" id="fb0"><i style="background:rgb(65,65,65)"></i><i style="background:rgb(75,75,75)"></i><i style="background:rgb(85,85,85)"></i><i style="background:rgb(95,95,95)"></i><i style="background:rgb(75,75,75)"></i><i style="background:rgb(85,85,85)"></i><i style="background:rgb(95,95,95)"></i><i style="background:rgb(105,105,105)"></i><i style="background:rgb(85,85,85)"></i><i style="background:rgb(95,95,95)"></i><i style="background:rgb(105,105,105)"></i><i style="background:rgb(115,115,115)"></i><i style="background:rgb(95,95,95)"></i><i style="background:rgb(105,105,105)"></i><i style="background:rgb(115,115,115)"></i><i style="background:rgb(125,125,125)"></i></div>65 ~ 125，右下亮
+      </div>
+      <div class="fb">α = 0.50
+        <div class="sq" id="fb1"><i style="background:rgb(110,110,110)"></i><i style="background:rgb(110,110,110)"></i><i style="background:rgb(110,110,110)"></i><i style="background:rgb(110,110,110)"></i><i style="background:rgb(110,110,110)"></i><i style="background:rgb(110,110,110)"></i><i style="background:rgb(110,110,110)"></i><i style="background:rgb(110,110,110)"></i><i style="background:rgb(110,110,110)"></i><i style="background:rgb(110,110,110)"></i><i style="background:rgb(110,110,110)"></i><i style="background:rgb(110,110,110)"></i><i style="background:rgb(110,110,110)"></i><i style="background:rgb(110,110,110)"></i><i style="background:rgb(110,110,110)"></i><i style="background:rgb(110,110,110)"></i></div>全图 110，均匀灰
+      </div>
+      <div class="fb">α = 0.75
+        <div class="sq" id="fb2"><i style="background:rgb(155,155,155)"></i><i style="background:rgb(145,145,145)"></i><i style="background:rgb(135,135,135)"></i><i style="background:rgb(125,125,125)"></i><i style="background:rgb(145,145,145)"></i><i style="background:rgb(135,135,135)"></i><i style="background:rgb(125,125,125)"></i><i style="background:rgb(115,115,115)"></i><i style="background:rgb(135,135,135)"></i><i style="background:rgb(125,125,125)"></i><i style="background:rgb(115,115,115)"></i><i style="background:rgb(105,105,105)"></i><i style="background:rgb(125,125,125)"></i><i style="background:rgb(115,115,115)"></i><i style="background:rgb(105,105,105)"></i><i style="background:rgb(95,95,95)"></i></div>95 ~ 155，左上亮
+      </div>
+    </div>
+  </div>
+
+  <div id="main" style="display:none">
+    <h2>三幅 4×4 灰度图（格子内数字 = 像素亮度）</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="ct"><b>A</b><span>200 → 80</span></div>
+        <div class="csub">从亮到暗 · 左上最亮</div>
+        <div class="matrix" id="mA"></div>
+        <div class="cnote">A[i][j] = 200 − 20(i+j)，权重 α</div>
+      </div>
+      <div class="card">
+        <div class="ct"><b>B</b><span>20 → 140</span></div>
+        <div class="csub">从暗到亮 · 左上最黑</div>
+        <div class="matrix" id="mB"></div>
+        <div class="cnote">B[i][j] = 20 + 20(i+j)，权重 1−α</div>
+      </div>
+      <div class="card main">
+        <div class="ct"><b>C 融合结果</b><span id="cRange">实时</span></div>
+        <div class="csub" id="cSub">α = 0.50，1−α = 0.50</div>
+        <div class="matrix" id="mC"></div>
+        <div class="cnote" id="cNote">C[i][j] = α·A[i][j] + (1−α)·B[i][j]，取整</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="big" id="bigFormula">C = 0.50·A + 0.50·B</div>
+      <div class="slider">
+        <span class="ends">α = 0.00<br>纯 B</span>
+        <input id="alpha" type="range" min="0" max="1" step="0.01" value="0.5">
+        <span class="ends">α = 1.00<br>纯 A</span>
+      </div>
+      <div class="metal" id="metal">α = 0.50　·　1−α = 0.50　·　逐格示例 C₁₁ = 0.50×200 + 0.50×20 = 110</div>
+      <div class="btns">
+        <button class="pri" data-a="0.25">α = 0.25</button>
+        <button class="pri" data-a="0.50">α = 0.50</button>
+        <button class="pri" data-a="0.75">α = 0.75</button>
+        <button id="btnAuto">自动叠化：关</button>
+        <button id="btnReset">重置 α = 0.50</button>
+      </div>
+      <div class="speed"><span>叠化速度</span><input id="speed" type="range" min="0.2" max="3" step="0.1" value="1"><span class="v" id="speedVal">1.0×</span></div>
+    </div>
+
+    <h2>三张融合图组图（对应 α = 0.25、0.50、0.75，可保存 PNG）</h2>
+    <div class="trio" id="trio"></div>
+
+    <h2>观察与结论</h2>
+    <div class="obs">
+      <ul>
+        <li><b>A + B 恒等于 220</b>：A[i][j] = 200 − 20(i+j)，B[i][j] = 20 + 20(i+j)，
+          逐格相加总是 <code>220</code>。所以 C = B + α(A−B) = (20 + 180α) + 20(1−2α)(i+j)。</li>
+        <li><b>α = 0.5 是梯度反转的临界点</b>：此时 C = (A+B)/2 = <code>110</code>，
+          整幅图变成均匀灰，两张图的明暗梯度正好互相抵消。</li>
+        <li><b>α &lt; 0.5</b> 时 B 占优，右下角亮；<b>α &gt; 0.5</b> 时 A 占优，左上角亮；
+          α 从 0 到 1 就是一次完整的叠化转场 —— 亮度梯度由"递增"平滑翻转为"递减"。</li>
+        <li>α 越靠近两端，越接近原图；<b>对比度</b>（最大−最小）在 α = 0.5 处最小，
+          在两端最大。这就是"你中有我"的程度由 α 连续控制。</li>
+      </ul>
+      <div id="verdict"></div>
+    </div>
+
+    <p class="note">单文件 HTML，零外部依赖、无需 WebGL；灰度值全部由 αA + (1−α)B 实时计算并取整到 0~255。
+      "保存 PNG"会把 4×4 矩阵按 64 px/格放大成 256×256 灰度图下载，呼应 256×256 灰度图就是 256×256 矩阵。</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  document.getElementById('fallback').style.display='none';
+  document.getElementById('main').style.display='block';
+
+  var A=[[200,180,160,140],[180,160,140,120],[160,140,120,100],[140,120,100,80]];
+  var B=[[20,40,60,80],[40,60,80,100],[60,80,100,120],[80,100,120,140]];
+  var PRESETS=[0.25,0.5,0.75];
+  var $=function(id){return document.getElementById(id);};
+
+  function clamp(v){return Math.max(0,Math.min(255,Math.round(v)));}
+  function blend(a){
+    return A.map(function(r,i){return r.map(function(v,j){
+      return clamp(a*v+(1-a)*B[i][j]);
+    });});
+  }
+  function f2(v){return v.toFixed(2);}
+  function ink(v){return v>=140?'#0b1020':'#f5f7ff';}
+  function bg(v){return 'rgb('+v+','+v+','+v+')';}
+  function makeCells(host,mat){
+    host.innerHTML='';
+    mat.forEach(function(row){
+      row.forEach(function(v){
+        var d=document.createElement('div');
+        d.className='cell';d.textContent=String(v);
+        d.style.background=bg(v);d.style.color=ink(v);
+        host.appendChild(d);
+      });
+    });
+  }
+  function setCells(host,mat){
+    var cells=host.children,k=0;
+    mat.forEach(function(row){row.forEach(function(v){
+      var d=cells[k++];
+      d.textContent=String(v);d.style.background=bg(v);d.style.color=ink(v);
+    });});
+  }
+
+  makeCells($('mA'),A);
+  makeCells($('mB'),B);
+  $('mC').innerHTML=$('mA').innerHTML;   // 16 个格子先建好
+
+  // 组图区：三张固定 α 的融合图
+  var trioHosts=[];
+  (function buildTrio(){
+    var trio=$('trio');
+    PRESETS.forEach(function(a,k){
+      var C=blend(a),flat=C.flat();
+      var lo=Math.min.apply(null,flat),hi=Math.max.apply(null,flat);
+      var flatAll=flat.every(function(x){return x===lo;});
+      var desc=flatAll?'梯度完全抵消 · 均匀灰':(a<0.5?'B 占优 · 右下亮':'A 占优 · 左上亮');
+      var box=document.createElement('div');
+      box.className='tri';
+      box.innerHTML='<h3>α = '+f2(a)+'</h3><div class="d">'+desc+'</div>'+
+        '<div class="matrix"></div>'+
+        '<div class="foot"><span class="rng">'+lo+' ~ '+hi+'　Δ='+(hi-lo)+'</span>'+
+        '<button class="save" data-k="'+k+'">保存 PNG</button></div>';
+      trio.appendChild(box);
+      var host=box.querySelector('.matrix');
+      makeCells(host,C);
+      trioHosts.push({box:box,host:host,a:a});
+    });
+    trio.querySelectorAll('.save').forEach(function(btn){
+      btn.onclick=function(){
+        var k=parseInt(btn.dataset.k,10),C=blend(PRESETS[k]);
+        var c=document.createElement('canvas');c.width=256;c.height=256;
+        var x=c.getContext('2d'),i,j;
+        for(i=0;i<4;i++)for(j=0;j<4;j++){
+          var v=C[i][j];
+          x.fillStyle=bg(v);x.fillRect(j*64,i*64,64,64);
+        }
+        var link=document.createElement('a');
+        link.download='blend_alpha_'+String(PRESETS[k]).replace('.','')+'.png';
+        link.href=c.toDataURL('image/png');
+        document.body.appendChild(link);link.click();document.body.removeChild(link);
+      };
+    });
+  })();
+
+  // curA 是独立的浮点 α：range 的 step=0.01 会吸附每帧小增量，不能直接回读
+  var curA=0.5,autoOn=false,dir=1,speed=1,last=performance.now();
+
+  function render(){
+    var a=curA,C=blend(a),flat=C.flat();
+    var lo=Math.min.apply(null,flat),hi=Math.max.apply(null,flat);
+    var same=hi===lo;
+    setCells($('mC'),C);
+    $('bigFormula').textContent='C = '+f2(a)+'·A + '+f2(1-a)+'·B';
+    $('cSub').textContent='α = '+f2(a)+'，1−α = '+f2(1-a);
+    $('cRange').textContent=lo+' ~ '+hi+'　Δ='+(hi-lo);
+    $('cNote').textContent=same?'全图均匀 '+lo+'，梯度完全抵消':
+      'C[i][j] = α·A[i][j] + (1−α)·B[i][j]，取整；范围 '+lo+' ~ '+hi;
+    var c11=clamp(a*A[0][0]+(1-a)*B[0][0]);
+    $('metal').textContent='α = '+f2(a)+'　·　1−α = '+f2(1-a)+
+      '　·　逐格示例 C₁₁ = '+f2(a)+'×200 + '+f2(1-a)+'×20 = '+c11;
+    trioHosts.forEach(function(t){t.box.classList.toggle('act',Math.abs(t.a-a)<0.005);});
+    var verdict=$('verdict');
+    if(Math.abs(a-0.5)<0.005){
+      verdict.textContent='当前 α = 0.50：C = (A+B)/2 = 110，全图均匀灰。'+
+        '两张图的明暗梯度恰好互相抵消，这是梯度反转的临界点。';
+    }else if(a<0.5){
+      verdict.textContent='当前 α = '+f2(a)+' < 0.5：B 的权重 '+f2(1-a)+' 更大，'+
+        '亮度沿右下方向递增；α 越接近 0.5，明暗差越小（Δ = '+(hi-lo)+'）。';
+    }else{
+      verdict.textContent='当前 α = '+f2(a)+' > 0.5：A 的权重 '+f2(a)+' 更大，'+
+        '亮度沿左上方向递增；α 越接近 1，越回到原图 A（Δ = '+(hi-lo)+'）。';
+    }
+  }
+
+  $('alpha').oninput=function(){
+    autoOn=false;$('btnAuto').textContent='自动叠化：关';$('btnAuto').classList.remove('on');
+    curA=parseFloat($('alpha').value);render();
+  };
+  document.querySelectorAll('button[data-a]').forEach(function(btn){
+    btn.onclick=function(){
+      autoOn=false;$('btnAuto').textContent='自动叠化：关';$('btnAuto').classList.remove('on');
+      curA=parseFloat(btn.dataset.a);$('alpha').value=curA;render();
+    };
+  });
+  $('btnReset').onclick=function(){
+    autoOn=false;$('btnAuto').textContent='自动叠化：关';$('btnAuto').classList.remove('on');
+    curA=0.5;$('alpha').value=curA;render();
+  };
+  $('btnAuto').onclick=function(){
+    autoOn=!autoOn;
+    $('btnAuto').textContent='自动叠化：'+(autoOn?'开':'关');
+    $('btnAuto').classList.toggle('on',autoOn);
+    last=performance.now();
+  };
+  $('speed').oninput=function(){speed=parseFloat($('speed').value);$('speedVal').textContent=speed.toFixed(1)+'×';};
+
+  // 用定时器驱动而非 rAF：部分内置预览器会节流 rAF 导致叠化卡住
+  setInterval(function(){
+    var now=performance.now(),dt=Math.min((now-last)/1000,.1);
+    last=now;
+    if(!autoOn)return;
+    curA+=dir*dt*0.22*speed;
+    if(curA>=1){curA=1;dir=-1;}
+    if(curA<=0){curA=0;dir=1;}
+    $('alpha').value=curA;
+    render();
+  },16);
+
+  render();
+  console.log('[自检] A+B 恒为 220? '+A.every(function(r,i){
+    return r.every(function(v,j){return v+B[i][j]===220;});})+
+    ' | α=0.25 → '+JSON.stringify(blend(0.25)[0])+
+    ' | α=0.50 全相等? '+blend(0.5).flat().every(function(v){return v===110;})+
+    ' | α=0.75 → '+JSON.stringify(blend(0.75)[0])+
+    ' | 灰度范围恒在 0~255? '+[0,0.25,0.5,0.75,1].every(function(a){
+      return blend(a).flat().every(function(v){return v>=0&&v<=255;});}));
+})();
+</script>
+</body>
+</html>
